@@ -35,4 +35,8 @@ coverage/
 # Typescript
 *.tsbuildinfo
 
+# Specific files to ignore
+CLAUDE.md
+TODO.md
+
 
