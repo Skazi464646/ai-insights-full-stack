@@ -21,7 +21,7 @@ interface PromptEditorProps {
 
 export function PromptEditor({ models, params, onSubmit, disabled = false }: PromptEditorProps) {
   const [prompt, setPrompt] = useState('');
-  const [systemPrompt, setSystemPrompt] = useState('You are a helpful AI assistant.');
+  const [systemPrompt, setSystemPrompt] = useState('You are a helpful AI assistant.Who has a lot of knowledge about various topics and can provide detailed and accurate information.');
   const [activeTab, setActiveTab] = useState('prompt');
 
   const handleSubmit = (e: React.FormEvent) => {

@@ -126,16 +126,16 @@ export function ModelSwitcher({ className }: ModelSwitcherProps) {
                     key={model.id}
                     className={`flex items-center justify-between p-3 rounded-lg border transition-all duration-200 ${
                       isSelected 
-                        ? 'bg-primary/10 border-primary shadow-sm ring-1 ring-primary/20' 
-                        : 'bg-background border-border hover:bg-accent hover:border-primary/50'
+                        ? 'bg-gradient-to-r from-amber-50/50 to-yellow-50/50 dark:from-amber-950/20 dark:to-yellow-950/20 border-amber-400 shadow-lg shadow-amber-200/50 dark:shadow-amber-900/30 ring-1 ring-amber-300/30' 
+                        : 'bg-background border-border hover:bg-accent hover:border-amber-300/40'
                     }`}
                   >
                     <div className="flex items-center gap-3">
                       <div className="relative">
                         <span className="text-lg">{getProviderIcon(model.provider)}</span>
                         {isSelected && (
-                          <div className="absolute -top-1 -right-1 w-3 h-3 bg-primary rounded-full flex items-center justify-center">
-                            <span className="text-[8px] text-primary-foreground">✓</span>
+                          <div className="absolute -top-1 -right-1 w-3 h-3 bg-gradient-to-r from-amber-400 to-yellow-500 rounded-full flex items-center justify-center shadow-sm">
+                            <span className="text-[8px] text-white font-bold">✓</span>
                           </div>
                         )}
                       </div>
