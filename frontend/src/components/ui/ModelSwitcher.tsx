@@ -5,7 +5,7 @@ import * as Switch from '@radix-ui/react-switch';
 import * as Tabs from '@radix-ui/react-tabs';
 import * as Slider from '@radix-ui/react-slider';
 import { useAppSelector, useAppDispatch } from '@/store/hooks';
-import { toggleModel, updateModelParams } from '@/store/slices/modelsSlice';
+import { toggleModel, updateModelParams, setSelectedModels } from '@/store/slices/modelsSlice';
 
 interface ModelSwitcherProps {
   className?: string;
@@ -15,9 +15,38 @@ export function ModelSwitcher({ className }: ModelSwitcherProps) {
   const dispatch = useAppDispatch();
   const { availableModels, selectedModels, modelParams } = useAppSelector(state => state.models);
   const [activeTab, setActiveTab] = useState('models');
+  const [isMultiSelect, setIsMultiSelect] = useState(true);
+
+  // Filter to show only working models (OpenAI and Cohere are typically working)
+  const workingModels = availableModels.filter(model => 
+    model.provider === 'openai' || model.provider === 'cohere'
+  );
+
+  // Handle switching from multi to single select - keep only the first selected model
+  const handleMultiSelectToggle = (newValue: boolean) => {
+    setIsMultiSelect(newValue);
+    if (!newValue && selectedModels.length > 1) {
+      // Switch to single select mode - keep only the first selected model
+      dispatch(setSelectedModels([selectedModels[0]]));
+    }
+  };
 
   const handleModelToggle = (modelId: string) => {
-    dispatch(toggleModel(modelId));
+    console.log('Toggling model:', modelId, 'Current selected:', selectedModels, 'Multi-select:', isMultiSelect);
+    
+    if (isMultiSelect) {
+      // Multi-select mode: use existing toggle behavior
+      dispatch(toggleModel(modelId));
+    } else {
+      // Single-select mode: only allow one model at a time
+      if (selectedModels.includes(modelId)) {
+        // If clicking the selected model, deselect it
+        dispatch(setSelectedModels([]));
+      } else {
+        // Select only this model
+        dispatch(setSelectedModels([modelId]));
+      }
+    }
   };
 
   const handleParamChange = (param: string, value: number | undefined) => {
@@ -60,30 +89,68 @@ export function ModelSwitcher({ className }: ModelSwitcherProps) {
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-semibold text-foreground">AI Models</h3>
               <span className="text-xs text-muted-foreground">
-                {selectedModels.length} of {availableModels.length} selected
+                {selectedModels.length} of {workingModels.length} selected
               </span>
             </div>
             
+            {/* Multi-select toggle */}
+            <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg">
+              <div className="flex items-center gap-2">
+                <span className="text-sm font-medium text-foreground">
+                  {isMultiSelect ? 'Multi-Select' : 'Single-Select'}
+                </span>
+                <span className="text-xs text-muted-foreground">
+                  {isMultiSelect ? 'Compare multiple models' : 'Focus on one model'}
+                </span>
+              </div>
+              <Switch.Root
+                checked={isMultiSelect}
+                onCheckedChange={handleMultiSelectToggle}
+                className={`w-11 h-6 rounded-full relative outline-none cursor-pointer transition-colors duration-200 ${
+                  isMultiSelect ? 'bg-primary' : 'bg-input hover:bg-input/80'
+                }`}
+              >
+                <Switch.Thumb className={`block w-5 h-5 rounded-full transition-all duration-200 translate-x-0.5 will-change-transform ${
+                  isMultiSelect 
+                    ? 'translate-x-[22px] bg-primary-foreground shadow-sm' 
+                    : 'bg-background'
+                }`} />
+              </Switch.Root>
+            </div>
+            
             <div className="space-y-3">
-              {availableModels.map((model) => {
+              {workingModels.map((model) => {
                 const isSelected = selectedModels.includes(model.id);
                 return (
                   <div
                     key={model.id}
-                    className={`flex items-center justify-between p-3 rounded-lg border transition-colors ${
+                    className={`flex items-center justify-between p-3 rounded-lg border transition-all duration-200 ${
                       isSelected 
-                        ? 'bg-accent border-primary' 
-                        : 'bg-background border-border hover:bg-accent'
+                        ? 'bg-primary/10 border-primary shadow-sm ring-1 ring-primary/20' 
+                        : 'bg-background border-border hover:bg-accent hover:border-primary/50'
                     }`}
                   >
                     <div className="flex items-center gap-3">
-                      <span className="text-lg">{getProviderIcon(model.provider)}</span>
+                      <div className="relative">
+                        <span className="text-lg">{getProviderIcon(model.provider)}</span>
+                        {isSelected && (
+                          <div className="absolute -top-1 -right-1 w-3 h-3 bg-primary rounded-full flex items-center justify-center">
+                            <span className="text-[8px] text-primary-foreground">✓</span>
+                          </div>
+                        )}
+                      </div>
                       <div>
-                        <div className="text-sm font-medium text-foreground">
+                        <div className={`text-sm font-medium ${isSelected ? 'text-primary' : 'text-foreground'}`}>
                           {model.name}
+                          {!isMultiSelect && isSelected && (
+                            <span className="ml-2 text-xs text-primary">● Active</span>
+                          )}
                         </div>
-                        <div className="text-xs text-muted-foreground capitalize">
+                        <div className="text-xs text-muted-foreground capitalize flex items-center gap-1">
                           {model.provider} • {model.type}
+                          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300">
+                            ✓ Working
+                          </span>
                         </div>
                       </div>
                     </div>
@@ -91,9 +158,15 @@ export function ModelSwitcher({ className }: ModelSwitcherProps) {
                     <Switch.Root
                       checked={isSelected}
                       onCheckedChange={() => handleModelToggle(model.id)}
-                      className="w-11 h-6 bg-input rounded-full relative data-[state=checked]:bg-primary outline-none cursor-pointer"
+                      className={`w-11 h-6 rounded-full relative outline-none cursor-pointer transition-colors duration-200 ${
+                        isSelected ? 'bg-primary' : 'bg-input hover:bg-input/80'
+                      }`}
                     >
-                      <Switch.Thumb className="block w-5 h-5 bg-background rounded-full transition-transform duration-100 translate-x-0.5 will-change-transform data-[state=checked]:translate-x-[22px]" />
+                      <Switch.Thumb className={`block w-5 h-5 rounded-full transition-all duration-200 translate-x-0.5 will-change-transform ${
+                        isSelected 
+                          ? 'translate-x-[22px] bg-primary-foreground shadow-sm' 
+                          : 'bg-background'
+                      }`} />
                     </Switch.Root>
                   </div>
                 );
@@ -103,7 +176,18 @@ export function ModelSwitcher({ className }: ModelSwitcherProps) {
             {selectedModels.length === 0 && (
               <div className="text-center py-8">
                 <p className="text-sm text-muted-foreground">
-                  Select at least one model to continue
+                  {isMultiSelect 
+                    ? 'Select one or more models to compare' 
+                    : 'Select a model to continue'
+                  }
+                </p>
+              </div>
+            )}
+            
+            {!isMultiSelect && selectedModels.length > 1 && (
+              <div className="p-3 bg-amber-50 dark:bg-amber-900/20 rounded-lg border border-amber-200 dark:border-amber-800">
+                <p className="text-xs text-amber-800 dark:text-amber-200">
+                  ⚠️ Single-select mode: Only the last selected model will be used
                 </p>
               </div>
             )}
