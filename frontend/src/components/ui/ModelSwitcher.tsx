@@ -140,10 +140,10 @@ export function ModelSwitcher({ className }: ModelSwitcherProps) {
                         )}
                       </div>
                       <div>
-                        <div className={`text-sm font-medium ${isSelected ? 'text-primary' : 'text-foreground'}`}>
+                        <div className={`text-sm font-medium ${isSelected ? 'text-amber-700 dark:text-amber-400' : 'text-foreground'}`}>
                           {model.name}
                           {!isMultiSelect && isSelected && (
-                            <span className="ml-2 text-xs text-primary">● Active</span>
+                            <span className="ml-2 text-xs text-amber-600 dark:text-amber-400">● Active</span>
                           )}
                         </div>
                         <div className="text-xs text-muted-foreground capitalize flex items-center gap-1">
