@@ -43,32 +43,58 @@ const AVAILABLE_MODELS: LocalModel[] = [
 
 function LocalModelsContent() {
   const [engine, setEngine] = useState<MLCEngine | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
-  const [loadingProgress, setLoadingProgress] = useState('');
+  const [loadingStates, setLoadingStates] = useState<Record<string, { isLoading: boolean; progress: string; percentage: number }>>({});
   const [selectedModel, setSelectedModel] = useState<string>('');
   const [prompt, setPrompt] = useState('');
   const [response, setResponse] = useState('');
   const [isGenerating, setIsGenerating] = useState(false);
 
   const initializeModel = async (modelId: string) => {
-    setIsLoading(true);
-    setLoadingProgress('Initializing engine...');
+    // Initialize loading state for this model
+    setLoadingStates(prev => ({
+      ...prev,
+      [modelId]: { isLoading: true, progress: 'Initializing engine...', percentage: 0 }
+    }));
     
     try {
       const engineInstance = await CreateMLCEngine(modelId, {
         initProgressCallback: (progress) => {
-          setLoadingProgress(progress.text || 'Loading...');
+          const progressText = progress.text || 'Loading...';
+          let percentage = 0;
+          
+          // Extract percentage from progress text if available
+          const percentMatch = progressText.match(/(\d+)%/);
+          if (percentMatch) {
+            percentage = parseInt(percentMatch[1]);
+          } else {
+            // Estimate progress based on text
+            if (progressText.includes('Initializing')) percentage = 5;
+            else if (progressText.includes('Loading')) percentage = 30;
+            else if (progressText.includes('Downloading')) percentage = 60;
+            else if (progressText.includes('Processing')) percentage = 85;
+          }
+          
+          setLoadingStates(prev => ({
+            ...prev,
+            [modelId]: { isLoading: true, progress: progressText, percentage }
+          }));
         }
       });
       
       setEngine(engineInstance);
       setSelectedModel(modelId);
-      setLoadingProgress('Model loaded successfully!');
+      
+      // Set completion state
+      setLoadingStates(prev => ({
+        ...prev,
+        [modelId]: { isLoading: false, progress: 'Model loaded successfully!', percentage: 100 }
+      }));
     } catch (error) {
       console.error('Failed to initialize model:', error);
-      setLoadingProgress('Failed to load model. Please try again.');
-    } finally {
-      setIsLoading(false);
+      setLoadingStates(prev => ({
+        ...prev,
+        [modelId]: { isLoading: false, progress: 'Failed to load model. Please try again.', percentage: 0 }
+      }));
     }
   };
 
@@ -105,7 +131,7 @@ function LocalModelsContent() {
       setSelectedModel('');
       setResponse('');
       setPrompt('');
-      setLoadingProgress('');
+      setLoadingStates({});
     }
   };
 
@@ -159,27 +185,59 @@ function LocalModelsContent() {
               
               {!engine ? (
                 <div className="space-y-3">
-                  {AVAILABLE_MODELS.map((model) => (
-                    <div key={model.model_id} className="border rounded-lg p-3">
-                      <div className="flex items-start justify-between">
-                        <div className="flex-1">
-                          <h3 className="font-medium text-sm">{model.model_id.split('-')[0]} {model.model_id.includes('3B') ? '3B' : model.model_id.includes('1B') ? '1B' : '2B'}</h3>
-                          <p className="text-xs text-muted-foreground mt-1">
-                            VRAM: {model.vram_required_MB}MB
-                            {model.low_resource_required && ' • Low Resource'}
-                          </p>
+                  {AVAILABLE_MODELS.map((model) => {
+                    const loadingState = loadingStates[model.model_id];
+                    const isModelLoading = loadingState?.isLoading || false;
+                    
+                    return (
+                      <div key={model.model_id} className="border rounded-lg overflow-hidden relative">
+                        {/* Progress Background */}
+                        {isModelLoading && (
+                          <div className="absolute inset-0 bg-gradient-to-r from-green-50 to-emerald-50 dark:from-green-950/20 dark:to-emerald-950/20">
+                            <div 
+                              className="h-full bg-gradient-to-r from-green-200 to-emerald-300 dark:from-green-800 to-emerald-700 transition-all duration-500 ease-out"
+                              style={{ width: `${loadingState?.percentage || 0}%` }}
+                            />
+                          </div>
+                        )}
+                        
+                        {/* Content */}
+                        <div className="relative z-10 p-3">
+                          <div className="flex items-start justify-between">
+                            <div className="flex-1">
+                              <h3 className="font-medium text-sm">{model.model_id.split('-')[0]} {model.model_id.includes('3B') ? '3B' : model.model_id.includes('1B') ? '1B' : '2B'}</h3>
+                              <p className="text-xs text-muted-foreground mt-1">
+                                VRAM: {model.vram_required_MB}MB
+                                {model.low_resource_required && ' • Low Resource'}
+                              </p>
+                              
+                              {/* Progress Text */}
+                              {isModelLoading && (
+                                <div className="mt-2 flex items-center gap-2">
+                                  <div className="animate-spin w-3 h-3 border border-green-500 border-t-transparent rounded-full"></div>
+                                  <p className="text-xs text-green-700 dark:text-green-400 font-medium">
+                                    {loadingState?.progress}
+                                  </p>
+                                  <span className="text-xs text-green-600 dark:text-green-500 font-mono">
+                                    {loadingState?.percentage}%
+                                  </span>
+                                </div>
+                              )}
+                            </div>
+                            <Button
+                              onClick={() => initializeModel(model.model_id)}
+                              disabled={isModelLoading || Object.values(loadingStates).some(state => state.isLoading)}
+                              size="sm"
+                              variant="outline"
+                              className={isModelLoading ? 'border-green-400 text-green-700 dark:text-green-400' : ''}
+                            >
+                              {isModelLoading ? 'Loading...' : 'Load'}
+                            </Button>
+                          </div>
                         </div>
-                        <Button
-                          onClick={() => initializeModel(model.model_id)}
-                          disabled={isLoading}
-                          size="sm"
-                          variant="outline"
-                        >
-                          Load
-                        </Button>
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               ) : (
                 <div className="space-y-4">
@@ -194,13 +252,6 @@ function LocalModelsContent() {
                 </div>
               )}
 
-              {loadingProgress && (
-                <div className="mt-4 p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
-                  <p className="text-sm text-blue-800 dark:text-blue-200">
-                    {loadingProgress}
-                  </p>
-                </div>
-              )}
             </Card>
           </div>
 
