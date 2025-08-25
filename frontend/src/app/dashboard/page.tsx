@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { Provider } from 'react-redux';
+import Link from 'next/link';
 import { store } from '@/store';
 import { useAppSelector, useAppDispatch } from '@/store/hooks';
 import { useStreamingChat } from '@/hooks/useStreamingChat';
@@ -152,7 +153,23 @@ function DashboardContent() {
       <header className="border-b border-border bg-card">
         <div className="container mx-auto px-4 py-4">
           <div className="flex items-center justify-between">
-            <h1 className="text-2xl font-bold text-foreground">AI Insights Dashboard</h1>
+            <div className="flex items-center gap-6">
+              <h1 className="text-2xl font-bold text-foreground">AI Insights Dashboard</h1>
+              <nav className="flex items-center gap-4">
+                <Link 
+                  href="/dashboard"
+                  className="text-sm font-medium text-primary hover:text-primary/80 border-b-2 border-primary"
+                >
+                  Remote Models
+                </Link>
+                <Link 
+                  href="/local"
+                  className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
+                >
+                  Local Models
+                </Link>
+              </nav>
+            </div>
             <div className="flex items-center gap-2">
               <button
                 onClick={handleSaveSnapshot}
